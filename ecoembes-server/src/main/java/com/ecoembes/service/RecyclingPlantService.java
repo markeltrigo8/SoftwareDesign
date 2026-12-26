@@ -27,7 +27,6 @@ import com.ecoembes.domain.Employee;
 import com.ecoembes.domain.RecyclingPlant;
 import com.ecoembes.exception.PlantCommunicationException;
 import com.ecoembes.factory.RecyclingPlantGateawayFactory;
-import com.ecoembes.gateaway.IRecyclingPlantGateaway;
 
 
 @Service
@@ -112,8 +111,7 @@ public class RecyclingPlantService {
 
 		LocalDate today = LocalDate.now();
 
-		IRecyclingPlantGateaway gateway = RecyclingPlantGateawayFactory.createGateway(plant);
-		int available = gateway.getAvailableCapacity(today)
+		int available = RecyclingPlantGateawayFactory.createGateway(plant).getAvailableCapacity(today)
 				.orElseThrow(() -> new PlantCommunicationException(
 						"Could not get the capacity of plant " + plantId));
 
@@ -124,7 +122,7 @@ public class RecyclingPlantService {
 		Assigment assigment = assigmentRepository.save(
 				new Assigment(today, totalDump, totalCont, employee, plant, dumpsters));
 
-		gateway.notifyPlant(today, totalDump, totalCont, dumpsterIds);
+		RecyclingPlantGateawayFactory.createGateway(plant).notifyPlant(today, totalDump, totalCont, dumpsterIds);
 		return assigment;
 	}
 

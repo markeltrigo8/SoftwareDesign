@@ -1,7 +1,6 @@
 package com.ecoembes.gateaway;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -11,10 +10,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Properties;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 import com.ecoembes.exception.PlantCommunicationException;
 import com.ecoembes.exception.InsufficientCapacityException;
@@ -22,52 +23,30 @@ import com.ecoembes.exception.InsufficientCapacityException;
 import tools.jackson.databind.ObjectMapper; // Spring Boot 3: com.fasterxml.jackson.databind.ObjectMapper
 
 // Salida por API REST hacia el servidor de la planta PlasSB.
+@Component
 public class PlasSBGateaway implements IRecyclingPlantGateaway {
 
 	private static final Logger logger = LoggerFactory.getLogger(PlasSBGateaway.class);
 
-	private static final String URL_PROPERTY = "plassb.api.url";
-	private static final String DEFAULT_URL = "http://localhost:8081";
+	// Lo rellena Spring al arrancar, desde application.properties
+	private static String configuredUrl;
 
 	private final String baseUrl;
 
 	private final HttpClient httpClient;
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
-	// El gateway se configura solo: lee su propia URL (ver loadBaseUrl)
-	public PlasSBGateaway() {
-		this(loadBaseUrl());
+	@Value("${plassb.api.url}")
+	void setConfiguredUrl(String url) {
+		configuredUrl = url;
 	}
 
-	public PlasSBGateaway(String baseUrl) {
-		this.baseUrl = baseUrl;
+	public PlasSBGateaway() {
+		this.baseUrl = configuredUrl;
 		// Sin connect timeout, la petición se bloquearía si el servidor no está levantado
 		this.httpClient = HttpClient.newBuilder()
 				.connectTimeout(Duration.ofSeconds(5))
 				.build();
-	}
-
-	// Orden de prioridad: -Dplassb.api.url=... > application.properties > valor por defecto
-	private static String loadBaseUrl() {
-		String fromSystem = System.getProperty(URL_PROPERTY);
-		if (fromSystem != null && !fromSystem.isBlank()) {
-			return fromSystem.trim();
-		}
-
-		try (InputStream in = PlasSBGateaway.class.getClassLoader().getResourceAsStream("application.properties")) {
-			if (in != null) {
-				Properties properties = new Properties();
-				properties.load(in);
-				String fromFile = properties.getProperty(URL_PROPERTY);
-				if (fromFile != null && !fromFile.isBlank()) {
-					return fromFile.trim();
-				}
-			}
-		} catch (IOException e) {
-			logger.warn("Could not read application.properties: {}", e.getMessage());
-		}
-
-		return DEFAULT_URL;
 	}
 
 	@SuppressWarnings("unchecked")

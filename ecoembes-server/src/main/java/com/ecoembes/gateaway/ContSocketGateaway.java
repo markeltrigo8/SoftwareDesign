@@ -2,7 +2,6 @@ package com.ecoembes.gateaway;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.InetSocketAddress;
@@ -10,32 +9,39 @@ import java.net.Socket;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.Properties;
 import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 import com.ecoembes.exception.PlantCommunicationException;
 import com.ecoembes.exception.InsufficientCapacityException;
 
+@Component
 public class ContSocketGateaway implements IRecyclingPlantGateaway {
 
 	private static final int TIMEOUT_MS = 5000;
 
+	// Los rellena Spring al arrancar, desde application.properties
+	private static String configuredHost;
+	private static int configuredPort;
+
 	private final String host;
 	private final int port;
 
-	
+	@Value("${contsocket.host}")
+	void setConfiguredHost(String value) {
+		configuredHost = value;
+	}
+
+	@Value("${contsocket.port}")
+	void setConfiguredPort(int value) {
+		configuredPort = value;
+	}
+
 	public ContSocketGateaway() {
-		Properties props = new Properties();
-		try (InputStream in = ContSocketGateaway.class.getClassLoader().getResourceAsStream("application.properties")) {
-			if (in != null) {
-				props.load(in);
-			}
-		} catch (IOException e) {
-			// se usan los valores por defecto
-		}
-		this.host = System.getProperty("contsocket.host", props.getProperty("contsocket.host", "localhost")).trim();
-		this.port = Integer.parseInt(
-				System.getProperty("contsocket.port", props.getProperty("contsocket.port", "9090")).trim());
+		this.host = configuredHost;
+		this.port = configuredPort;
 	}
 
 	@Override
